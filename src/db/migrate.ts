@@ -3,6 +3,7 @@ import path from "node:path";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
+import { findDatabaseUrl } from "./url";
 
 /**
  * Creates or updates the database tables. Safe to run repeatedly: migrations
@@ -10,7 +11,7 @@ import postgres from "postgres";
  * starts, so a database connected after the first deploy still gets its tables.
  */
 export async function runMigrations() {
-  const url = process.env.DATABASE_URL ?? process.env.POSTGRES_URL;
+  const url = findDatabaseUrl()?.url;
   if (!url) return;
   const client = postgres(url, { max: 1, prepare: false, onnotice: () => {} });
   try {
