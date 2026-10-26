@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { count, eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { db, schema } from "@/db";
-import { getAdminId, hasKioskSession } from "./session";
+import { getAdminId, getKioskId } from "./session";
 
 export type Admin = { id: number; name: string; email: string };
 
@@ -27,9 +27,15 @@ export async function requireAdmin(): Promise<Admin> {
   return admin;
 }
 
-/** The kiosk accepts check-ins from a kiosk device or a signed-in admin. */
-export async function canUseKiosk(): Promise<boolean> {
-  return (await hasKioskSession()) || (await getAdminId()) !== null;
+/**
+ * The kiosk accepts check-ins from a kiosk device or a signed-in admin.
+ * Returns a key identifying the device (for lockouts), or null if not allowed.
+ */
+export async function getKioskDevice(): Promise<string | null> {
+  const kioskId = await getKioskId();
+  if (kioskId) return `kiosk:${kioskId}`;
+  const adminId = await getAdminId();
+  return adminId ? `admin:${adminId}` : null;
 }
 
 export async function hasAnyAdmin(): Promise<boolean> {

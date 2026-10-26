@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, eq, isNotNull, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { AttendanceStatus, Student } from "@/db/schema";
+import { KIOSK_LIMIT, isLockedOut, recordFailure } from "./rate-limit";
 import { getSettings } from "./settings";
 import { formatTime, localDate, localTime } from "./time";
 
@@ -12,10 +13,28 @@ export type CheckInResult =
   | { ok: true; name: string; status: "present" | "late"; time: string; already: boolean }
   | { ok: false; error: string };
 
-/** Checks a student in by their ID number (barcode) or PIN. */
-export async function checkIn(code: string): Promise<CheckInResult> {
+/**
+ * Checks a student in. A scanned ID card may match the student ID or PIN; a
+ * typed code must be a PIN, because student IDs aren't secret (unless the
+ * school allows typed IDs). Repeated wrong codes lock the kiosk for a while.
+ */
+export async function checkIn(
+  code: string,
+  source: "scan" | "typed",
+  deviceKey: string,
+): Promise<CheckInResult> {
   const value = code.trim();
-  if (!value) return { ok: false, error: "Please enter your ID or PIN." };
+  if (!value) return { ok: false, error: "Please enter your PIN." };
+
+  if (await isLockedOut(deviceKey, KIOSK_LIMIT)) {
+    return {
+      ok: false,
+      error: `Too many incorrect codes. Please wait ${KIOSK_LIMIT.minutes} minutes or ask a teacher.`,
+    };
+  }
+
+  const { timeZone, lateAfter, allowTypedId } = await getSettings();
+  const matchId = source === "scan" || allowTypedId === "true";
 
   const [student] = await db
     .select()
@@ -23,13 +42,22 @@ export async function checkIn(code: string): Promise<CheckInResult> {
     .where(
       and(
         eq(schema.students.active, true),
-        or(eq(schema.students.studentNumber, value), eq(schema.students.pin, value)),
+        matchId
+          ? or(eq(schema.students.studentNumber, value), eq(schema.students.pin, value))
+          : eq(schema.students.pin, value),
       ),
     )
     .limit(1);
-  if (!student) return { ok: false, error: "ID or PIN not recognised. Please see a teacher." };
+  if (!student) {
+    await recordFailure(deviceKey, "kiosk");
+    return {
+      ok: false,
+      error: matchId
+        ? "Card or PIN not recognised. Please see a teacher."
+        : "PIN not recognised. Please try again or scan your ID card.",
+    };
+  }
 
-  const { timeZone, lateAfter } = await getSettings();
   const now = new Date();
   const today = localDate(timeZone, now);
   const time = localTime(timeZone, now);

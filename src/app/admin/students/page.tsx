@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { and, asc, eq, ilike, or } from "drizzle-orm";
+import { and, asc, count, eq, ilike, isNull, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { ActionForm } from "@/components/action-form";
 import { ClassSelect } from "@/components/class-select";
 import { StudentFields } from "@/components/student-fields";
 import { SubmitButton } from "@/components/submit-button";
-import { addStudentAction } from "@/app/actions/students";
+import { addStudentAction, generateMissingPinsAction } from "@/app/actions/students";
 import { getClasses } from "@/lib/attendance";
 import { param } from "@/lib/params";
 
@@ -16,7 +16,7 @@ export default async function StudentsPage({ searchParams }: PageProps<"/admin/s
   const showInactive = param(sp, "show") === "inactive";
 
   const like = `%${q.replace(/[%_\\]/g, "\\$&")}%`;
-  const [students, classes] = await Promise.all([
+  const [students, classes, [{ missingPins }]] = await Promise.all([
     db
       .select()
       .from(schema.students)
@@ -35,6 +35,10 @@ export default async function StudentsPage({ searchParams }: PageProps<"/admin/s
       )
       .orderBy(asc(schema.students.className), asc(schema.students.lastName), asc(schema.students.firstName)),
     getClasses(),
+    db
+      .select({ missingPins: count() })
+      .from(schema.students)
+      .where(and(eq(schema.students.active, true), isNull(schema.students.pin))),
   ]);
 
   const cardsHref = `/admin/students/cards${className ? `?class=${encodeURIComponent(className)}` : ""}`;
@@ -49,6 +53,7 @@ export default async function StudentsPage({ searchParams }: PageProps<"/admin/s
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <a href="/api/export?type=students" className="btn-secondary">Export list with PINs</a>
           <Link href={cardsHref} className="btn-secondary">Print ID cards</Link>
           <Link href="/admin/students/import" className="btn-secondary">Import CSV</Link>
         </div>
@@ -63,6 +68,21 @@ export default async function StudentsPage({ searchParams }: PageProps<"/admin/s
           </div>
         </ActionForm>
       </section>
+
+      {!showInactive && (
+        <section className={`card ${missingPins ? "border-amber-200 bg-amber-50" : ""}`}>
+          <ActionForm action={generateMissingPinsAction}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className={`text-sm ${missingPins ? "text-amber-900" : "text-gray-600"}`}>
+                {missingPins
+                  ? `${missingPins} student${missingPins === 1 ? " doesn’t" : "s don’t"} have a PIN yet. Without one they can only check in by scanning their ID card.`
+                  : "Every student has a PIN. Use “Export list with PINs” to hand them out."}
+              </p>
+              {missingPins > 0 && <SubmitButton pendingText="Creating…">Create PINs for them</SubmitButton>}
+            </div>
+          </ActionForm>
+        </section>
+      )}
 
       <form className="flex flex-wrap gap-2">
         <input name="q" defaultValue={q} placeholder="Search name or ID…" className="input w-full sm:w-64" />

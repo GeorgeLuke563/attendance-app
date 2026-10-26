@@ -22,7 +22,7 @@ export function StudentFields({ student }: { student?: Student }) {
       </div>
       <div>
         <label className="label" htmlFor="pin">PIN <span className="font-normal text-gray-400">(optional)</span></label>
-        <input id="pin" name="pin" inputMode="numeric" pattern="\d{4,8}" defaultValue={student?.pin ?? ""} className="input" placeholder="4–8 digits" />
+        <input id="pin" name="pin" inputMode="numeric" pattern="\d{6,8}" defaultValue={student?.pin ?? ""} className="input" placeholder="6–8 digits" />
       </div>
     </div>
   );

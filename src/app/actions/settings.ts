@@ -19,7 +19,8 @@ export async function saveSettingsAction(_: FormState, fd: FormData): Promise<Fo
   if (!schoolName) return { error: "School name is required." };
   if (!isValidTimeZone(timeZone)) return { error: "Please choose a valid time zone." };
   if (!/^\d{2}:\d{2}$/.test(lateAfter)) return { error: "Please enter a valid late time." };
-  await saveSettings({ schoolName, timeZone, lateAfter });
+  const allowTypedId = fd.get("allowTypedId") === "on" ? "true" : "false";
+  await saveSettings({ schoolName, timeZone, lateAfter, allowTypedId });
   revalidatePath("/", "layout");
   return { ok: "Settings saved." };
 }

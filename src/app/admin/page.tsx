@@ -3,6 +3,7 @@ import { ClassRateChart, TrendChart } from "@/components/charts";
 import { StatCard } from "@/components/stat-card";
 import { StatusBadge } from "@/components/status-badge";
 import { getRoster, getStudentRates, getTrend } from "@/lib/attendance";
+import { countKioskFailures } from "@/lib/rate-limit";
 import { getSettings } from "@/lib/settings";
 import { addDays, formatDate, formatTime, localDate } from "@/lib/time";
 
@@ -11,10 +12,11 @@ export default async function DashboardPage() {
   const today = localDate(timeZone);
   const from = addDays(today, -29);
 
-  const [roster, trend, rates] = await Promise.all([
+  const [roster, trend, rates, failures] = await Promise.all([
     getRoster(today),
     getTrend(from, today),
     getStudentRates(from, today),
+    countKioskFailures(today, timeZone),
   ]);
 
   const active = roster.filter((r) => r.student.active);
@@ -73,6 +75,13 @@ export default async function DashboardPage() {
         </div>
         <Link href="/admin/attendance" className="btn-secondary">View today’s list</Link>
       </div>
+
+      {failures > 0 && (
+        <p className={`rounded-lg px-4 py-3 text-sm ${failures >= 10 ? "bg-red-50 text-red-800" : "bg-gray-100 text-gray-700"}`}>
+          {failures} incorrect code{failures === 1 ? " was" : "s were"} entered at the kiosk today.
+          {failures >= 10 && " That’s a lot. Someone may be guessing PINs; consider supervising the kiosk."}
+        </p>
+      )}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Checked in today" value={present + late} hint={`of ${active.length} students`} accent="text-green-700" />

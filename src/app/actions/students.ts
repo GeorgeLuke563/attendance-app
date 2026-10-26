@@ -2,11 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { and, eq, inArray, ne, or } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { FormState } from "@/components/action-form";
 import { requireAdmin } from "@/lib/auth";
 import { parseCsv } from "@/lib/csv";
+import { PIN_PATTERN, newPin, usedCodes } from "@/lib/pins";
 
 const str = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
 
@@ -34,7 +35,7 @@ async function validate(s: StudentInput, excludeId?: number): Promise<string | n
     return "Student ID, first name and last name are required.";
   }
   if (/\s/.test(s.studentNumber)) return "Student ID can't contain spaces.";
-  if (s.pin && !/^\d{4,8}$/.test(s.pin)) return "PIN must be 4–8 digits.";
+  if (s.pin && !PIN_PATTERN.test(s.pin)) return "PIN must be 6–8 digits.";
 
   // At the kiosk an ID and a PIN are typed into the same box, so every ID and
   // PIN must be unique across both columns.
@@ -167,4 +168,29 @@ export async function importStudentsAction(_: FormState, fd: FormData): Promise<
     return { error: `${summary} ${errors.length} row(s) skipped. ${shown}${more}` };
   }
   return { ok: summary };
+}
+
+/** Gives every active student without a PIN a random, unique 6-digit PIN. */
+export async function generateMissingPinsAction(): Promise<FormState> {
+  await requireAdmin();
+  const missing = await db
+    .select({ id: schema.students.id })
+    .from(schema.students)
+    .where(and(eq(schema.students.active, true), isNull(schema.students.pin)));
+  if (!missing.length) return { ok: "Every active student already has a PIN." };
+  const used = await usedCodes();
+  for (const s of missing) {
+    await db.update(schema.students).set({ pin: newPin(used) }).where(eq(schema.students.id, s.id));
+  }
+  revalidatePath("/admin", "layout");
+  return { ok: `Created PINs for ${missing.length} student${missing.length === 1 ? "" : "s"}.` };
+}
+
+/** Replaces one student's PIN with a new random one (e.g. if it was shared). */
+export async function regeneratePinAction(fd: FormData) {
+  await requireAdmin();
+  const id = Number(fd.get("id"));
+  const pin = newPin(await usedCodes());
+  await db.update(schema.students).set({ pin }).where(eq(schema.students.id, id));
+  revalidatePath("/admin", "layout");
 }
