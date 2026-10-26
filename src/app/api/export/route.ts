@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getCurrentAdmin } from "@/lib/auth";
 import { getDetailed, getRoster, getStudentHistory, getStudentRates } from "@/lib/attendance";
@@ -108,18 +108,6 @@ export async function GET(request: Request) {
         h.method ?? "",
         h.note ?? "",
       ]),
-    ]);
-  }
-
-  if (type === "students") {
-    const students = await db
-      .select()
-      .from(schema.students)
-      .where(eq(schema.students.active, true))
-      .orderBy(asc(schema.students.className), asc(schema.students.lastName), asc(schema.students.firstName));
-    return csvResponse(`students-${today}.csv`, [
-      ["Student ID", "First Name", "Last Name", "Class", "PIN"],
-      ...students.map((s) => [s.studentNumber, s.firstName, s.lastName, s.className, s.pin ?? ""]),
     ]);
   }
 

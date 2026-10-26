@@ -7,15 +7,12 @@ export type AppSettings = {
   timeZone: string;
   /** Check-ins after this local time (HH:MM) are marked late. */
   lateAfter: string;
-  /** "true" lets students type their ID number at the kiosk instead of a PIN. */
-  allowTypedId: string;
 };
 
 const DEFAULTS: AppSettings = {
   schoolName: "My School",
   timeZone: "UTC",
   lateAfter: "08:30",
-  allowTypedId: "false",
 };
 
 const KEYS = Object.keys(DEFAULTS) as (keyof AppSettings)[];

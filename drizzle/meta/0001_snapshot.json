@@ -1,5 +1,5 @@
 {
-  "id": "0cf0c14d-a3ec-4eca-a42e-fdcb4f7ccfaa",
+  "id": "c51f91ad-6b2e-4d31-add7-6c128e477b84",
   "prevId": "c613768a-ac0f-4165-b9f7-4c3b929c46fc",
   "version": "7",
   "dialect": "postgresql",
@@ -46,10 +46,10 @@
       "uniqueConstraints": {
         "admins_email_unique": {
           "name": "admins_email_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "email"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -130,9 +130,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "attendance_date_idx": {
           "name": "attendance_date_idx",
@@ -145,86 +145,26 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "attendance_student_id_students_id_fk": {
           "name": "attendance_student_id_students_id_fk",
           "tableFrom": "attendance",
-          "tableTo": "students",
           "columnsFrom": [
             "student_id"
           ],
+          "tableTo": "students",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.failed_attempts": {
-      "name": "failed_attempts",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "key": {
-          "name": "key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "failed_attempts_key_idx": {
-          "name": "failed_attempts_key_idx",
-          "columns": [
-            {
-              "expression": "key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -324,9 +264,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {},
@@ -334,17 +274,17 @@
       "uniqueConstraints": {
         "students_student_number_unique": {
           "name": "students_student_number_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "student_number"
-          ]
+          ],
+          "nullsNotDistinct": false
         },
         "students_pin_unique": {
           "name": "students_pin_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "pin"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -373,10 +313,10 @@
     }
   },
   "schemas": {},
+  "views": {},
   "sequences": {},
   "roles": {},
   "policies": {},
-  "views": {},
   "_meta": {
     "columns": {},
     "schemas": {},

@@ -7,12 +7,7 @@ import { StatCard } from "@/components/stat-card";
 import { StatusBadge } from "@/components/status-badge";
 import { StudentFields } from "@/components/student-fields";
 import { SubmitButton } from "@/components/submit-button";
-import {
-  deleteStudentAction,
-  regeneratePinAction,
-  setStudentActiveAction,
-  updateStudentAction,
-} from "@/app/actions/students";
+import { deleteStudentAction, setStudentActiveAction, updateStudentAction } from "@/app/actions/students";
 import { getStudentHistory, getStudentRates } from "@/lib/attendance";
 import { param } from "@/lib/params";
 import { getSettings } from "@/lib/settings";
@@ -122,15 +117,6 @@ export default async function StudentPage({ params, searchParams }: PageProps<"/
       </section>
 
       <section className="card flex flex-wrap items-center gap-3">
-        <form action={regeneratePinAction}>
-          <input type="hidden" name="id" value={student.id} />
-          <SubmitButton
-            className="btn-secondary"
-            confirm={student.pin ? "Replace this student's PIN with a new random one? The old PIN will stop working." : undefined}
-          >
-            {student.pin ? "Generate new PIN" : "Create a PIN"}
-          </SubmitButton>
-        </form>
         <form action={setStudentActiveAction}>
           <input type="hidden" name="id" value={student.id} />
           <input type="hidden" name="active" value={String(!student.active)} />
@@ -143,7 +129,7 @@ export default async function StudentPage({ params, searchParams }: PageProps<"/
           </SubmitButton>
         </form>
         <p className="w-full text-xs text-gray-500">
-          Generate a new PIN if a student has shared theirs. Inactive students can’t check in and are left out of lists and reports, but their history is kept.
+          Inactive students can’t check in and are left out of lists and reports, but their history is kept.
         </p>
       </section>
     </div>

@@ -6,9 +6,6 @@ import { checkInAction } from "@/app/actions/kiosk";
 import type { CheckInResult } from "@/lib/attendance";
 
 const RESULT_MS = 3500;
-// Barcode scanners "type" a whole code in a few milliseconds per character;
-// people take far longer. Anything slower than this between keys is typing.
-const SCAN_MAX_GAP_MS = 50;
 
 /** Short beep: high for success, low for an error. */
 function beep(ok: boolean) {
@@ -34,10 +31,6 @@ export function KioskClient({ schoolName }: { schoolName: string }) {
   const [pending, startTransition] = useTransition();
   const [now, setNow] = useState<Date | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  // Timing of physical key presses, and whether the on-screen keypad was used,
-  // for the code currently being entered.
-  const keyTimes = useRef<number[]>([]);
-  const usedKeypad = useRef(false);
 
   // Live clock.
   useEffect(() => {
@@ -67,28 +60,14 @@ export function KioskClient({ schoolName }: { schoolName: string }) {
   // so a scan straight after a tap is never lost.
   const keepFocus = (e: React.MouseEvent) => e.preventDefault();
 
-  function resetEntry() {
-    keyTimes.current = [];
-    usedKeypad.current = false;
-  }
-
-  function entrySource(): "scan" | "typed" {
-    const t = keyTimes.current;
-    if (usedKeypad.current || t.length < 3) return "typed";
-    const maxGap = Math.max(...t.slice(1).map((v, i) => v - t[i]));
-    return maxGap <= SCAN_MAX_GAP_MS ? "scan" : "typed";
-  }
-
   function submit(value: string) {
     const trimmed = value.trim();
     if (!trimmed || pending) return;
-    const source = entrySource();
     setCode("");
-    resetEntry();
     startTransition(async () => {
       let res: CheckInResult;
       try {
-        res = await checkInAction(trimmed, source);
+        res = await checkInAction(trimmed);
       } catch {
         res = { ok: false, error: "Something went wrong. Please try again." };
       }
@@ -98,11 +77,8 @@ export function KioskClient({ schoolName }: { schoolName: string }) {
   }
 
   function press(key: string) {
-    if (key !== "enter") usedKeypad.current = true;
-    if (key === "clear") {
-      setCode("");
-      resetEntry();
-    } else if (key === "back") setCode((c) => c.slice(0, -1));
+    if (key === "clear") setCode("");
+    else if (key === "back") setCode((c) => c.slice(0, -1));
     else if (key === "enter") submit(code);
     else setCode((c) => (c + key).slice(0, 32));
     inputRef.current?.focus();
@@ -137,7 +113,7 @@ export function KioskClient({ schoolName }: { schoolName: string }) {
       </div>
 
       <div className="w-full max-w-md rounded-2xl bg-white p-6 text-gray-900 shadow-2xl">
-        <h1 className="text-center text-xl font-semibold">Scan your ID card or enter your PIN</h1>
+        <h1 className="text-center text-xl font-semibold">Scan your ID card or type your student ID</h1>
         <form
           className="mt-4"
           onSubmit={(e) => {
@@ -148,21 +124,14 @@ export function KioskClient({ schoolName }: { schoolName: string }) {
           <input
             ref={inputRef}
             value={code}
-            onChange={(e) => {
-              setCode(e.target.value);
-              if (!e.target.value) resetEntry();
-            }}
-            onKeyDown={(e) => {
-              if (e.key.length === 1) keyTimes.current.push(e.timeStamp);
-              else if (e.key === "Backspace") usedKeypad.current = true;
-            }}
+            onChange={(e) => setCode(e.target.value)}
             autoFocus
             // Hide the on-screen keyboard; the keypad and scanner provide input.
             inputMode="none"
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
-            aria-label="Student ID or PIN"
+            aria-label="Student ID"
             className="w-full rounded-xl border-2 border-gray-200 px-4 py-4 text-center text-3xl tracking-[0.3em] outline-none focus:border-brand-500"
             style={{ WebkitTextSecurity: "disc" } as React.CSSProperties}
             placeholder="••••"

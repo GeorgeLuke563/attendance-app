@@ -75,20 +75,13 @@ export async function endAdminSession() {
 }
 
 export async function startKioskSession() {
-  // Each kiosk gets its own ID so lockouts apply per device.
-  const token = await sign({ role: "kiosk", kid: randomBytes(8).toString("hex") }, KIOSK_TTL_DAYS);
+  const token = await sign({ role: "kiosk" }, KIOSK_TTL_DAYS);
   (await cookies()).set(KIOSK_COOKIE, token, cookieOptions(KIOSK_TTL_DAYS));
 }
 
 export async function hasKioskSession(): Promise<boolean> {
-  return (await getKioskId()) !== null;
-}
-
-/** This device's kiosk ID, or null if it isn't a kiosk. */
-export async function getKioskId(): Promise<string | null> {
   const payload = await verify((await cookies()).get(KIOSK_COOKIE)?.value);
-  if (payload?.role !== "kiosk") return null;
-  return typeof payload.kid === "string" ? payload.kid : "legacy";
+  return payload?.role === "kiosk";
 }
 
 export async function endKioskSession() {

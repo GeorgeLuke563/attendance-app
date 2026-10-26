@@ -45,16 +45,6 @@ export default async function SettingsPage() {
               <input id="lateAfter" name="lateAfter" type="time" defaultValue={settings.lateAfter} required className="input" />
             </div>
           </div>
-          <label className="flex items-start gap-3 text-sm">
-            <input type="checkbox" name="allowTypedId" defaultChecked={settings.allowTypedId === "true"} className="mt-0.5 h-4 w-4" />
-            <span>
-              <span className="font-medium">Let students type their student ID at the kiosk</span>
-              <span className="block text-gray-500">
-                Off by default. Student IDs aren’t secret, so with this off, typed codes must be a PIN and only a
-                scanned ID card is accepted as an ID.
-              </span>
-            </span>
-          </label>
           <SubmitButton pendingText="Saving…">Save</SubmitButton>
         </ActionForm>
       </section>

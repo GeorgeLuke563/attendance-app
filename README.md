@@ -6,8 +6,9 @@ PIN**. Admins see who is in, fix records, and get reports.
 
 ## Features
 
-- **Kiosk check-in**: works with any USB or Bluetooth barcode scanner (it types the
-  student ID and presses Enter) or the on-screen PIN keypad. Shows a full-screen
+- **Kiosk check-in**: students scan their ID card with any USB or Bluetooth barcode
+  scanner (it types the student ID and presses Enter), or type their student ID on
+  the on-screen keypad. Shows a full-screen
   green / amber / red confirmation with a beep. Check-ins after the "late after" time
   are marked **Late**.
 - **Kiosk mode**: lock a device so it can only check students in. Leaving kiosk mode
@@ -20,29 +21,7 @@ PIN**. Admins see who is in, fix records, and get reports.
 - **Reports and dashboard**: charts, totals per student, and the lowest attendance.
 - **CSV export** (opens in Excel): daily list, summary per student, every record, or
   one student's history.
-- **Admins only**: students don't need accounts or passwords. Add more admins in Settings.
-
-## Security
-
-- **Check-ins only work on kiosk devices** that an admin has set up (or while an admin
-  is signed in), so nobody can check in from home.
-- **Scanned card or PIN.** Student ID numbers aren't secret, so a *typed* code must be
-  the student's PIN; only a *scanned* card is accepted as a student ID. (The kiosk tells
-  them apart by speed: scanners enter a code in milliseconds.) This can be relaxed in
-  Settings.
-- **PINs are 6–8 digits.** Use **Students → Create PINs** to give everyone a random,
-  unique PIN, and **Export list with PINs** to hand them out. If a PIN is shared,
-  generate a new one from the student's page.
-- **Lockouts.** 5 wrong codes on a kiosk locks it for 5 minutes. 10 wrong passwords for
-  an admin email (or 30 from one network) blocks sign-in for 15 minutes.
-- The dashboard shows how many wrong codes were entered at the kiosk today.
-- Admin passwords are stored hashed (bcrypt); sign-in cookies are signed and HTTP-only.
-
-## Data storage
-
-All data is stored in Postgres. Neon's free plan holds 0.5 GB, enough for millions of
-check-ins (a school of 1,000 students uses roughly 20–30 MB per year). Neon keeps
-point-in-time backups; CSV exports from Reports make a handy extra copy.
+- **Admins only**: students don't need accounts. Add more admins in Settings.
 
 ## Deploying to Vercel
 
@@ -74,12 +53,11 @@ Use **Students → Import CSV**. The first row must be headers:
 
 ```
 Student ID,First Name,Last Name,Class,PIN
-100234,Ava,Johnson,5B,482193
+100234,Ava,Johnson,5B,4821
 100235,Liam,Smith,5B,
 ```
 
-`Class` and `PIN` are optional. PINs are 6–8 digits; leave them blank and use
-**Create PINs** to generate them. Importing an existing Student ID
+`Class` and `PIN` are optional. PINs are 4–8 digits. Importing an existing Student ID
 updates that student.
 
 ## How attendance is counted
