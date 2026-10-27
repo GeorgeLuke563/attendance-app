@@ -1,8 +1,8 @@
 # School Attendance
 
 A web app for taking school attendance. Students check in at a kiosk (a tablet or
-computer at the entrance) by **scanning the barcode on their ID card** or **typing a
-PIN**. Admins see who is in, fix records, and get reports.
+computer at the entrance) by **scanning the barcode on their ID card** or **typing
+their student ID**. Admins see who is in, fix records, and get reports.
 
 ## Features
 
