@@ -5,7 +5,9 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { checkInAction } from "@/app/actions/kiosk";
 import type { CheckInResult } from "@/lib/attendance";
 
-const RESULT_MS = 3500;
+// How long the result pop-up stays; errors stay a little longer to be read.
+const RESULT_MS = 1500;
+const ERROR_MS = 2500;
 
 /** Short beep: high for success, low for an error. */
 function beep(ok: boolean) {
@@ -28,6 +30,8 @@ function beep(ok: boolean) {
 export function KioskClient({ schoolName }: { schoolName: string }) {
   const [code, setCode] = useState("");
   const [result, setResult] = useState<CheckInResult | null>(null);
+  // Changes on every result so the pop-up re-animates even for repeats.
+  const [resultId, setResultId] = useState(0);
   const [pending, startTransition] = useTransition();
   const [now, setNow] = useState<Date | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -52,7 +56,7 @@ export function KioskClient({ schoolName }: { schoolName: string }) {
   // Clear the result card after a few seconds.
   useEffect(() => {
     if (!result) return;
-    const t = setTimeout(() => setResult(null), RESULT_MS);
+    const t = setTimeout(() => setResult(null), result.ok ? RESULT_MS : ERROR_MS);
     return () => clearTimeout(t);
   }, [result]);
 
@@ -72,6 +76,7 @@ export function KioskClient({ schoolName }: { schoolName: string }) {
         res = { ok: false, error: "Something went wrong. Please try again." };
       }
       setResult(res);
+      setResultId((n) => n + 1);
       beep(res.ok);
     });
   }
@@ -162,25 +167,26 @@ export function KioskClient({ schoolName }: { schoolName: string }) {
       </div>
 
       {result && (
+        // A small pop-up that doesn't block the keypad, so the next student can
+        // check in straight away; a new result replaces it immediately.
         <div
+          key={resultId}
           role="status"
-          onMouseDown={keepFocus}
-          onClick={() => setResult(null)}
-          className={`fixed inset-0 z-10 flex flex-col items-center justify-center px-6 text-center ${tone}`}
+          className={`kiosk-toast pointer-events-none fixed inset-x-0 top-4 z-10 mx-auto flex w-[min(92vw,30rem)] items-center gap-4 rounded-2xl px-5 py-4 text-left shadow-2xl ${tone}`}
         >
-          <div className="text-8xl">{result.ok ? "✓" : "✕"}</div>
+          <div className="text-4xl leading-none">{result.ok ? "✓" : "✕"}</div>
           {result.ok ? (
-            <>
-              <p className="mt-4 text-4xl font-semibold sm:text-5xl">
-                {result.already ? "Already checked in" : `Welcome, ${result.name.split(" ")[0]}!`}
+            <div className="min-w-0">
+              <p className="truncate text-2xl font-semibold">
+                {result.already ? `${result.name.split(" ")[0]}: already in` : `Welcome, ${result.name.split(" ")[0]}!`}
               </p>
-              <p className="mt-3 text-2xl text-white/90">{result.name}</p>
-              <p className="mt-2 text-xl text-white/90">
-                {result.already ? `Checked in at ${result.time}` : result.status === "late" ? `Late — ${result.time}` : `On time — ${result.time}`}
+              <p className="truncate text-base text-white/90">
+                {result.name} ·{" "}
+                {result.already ? `checked in at ${result.time}` : result.status === "late" ? `Late, ${result.time}` : `On time, ${result.time}`}
               </p>
-            </>
+            </div>
           ) : (
-            <p className="mt-4 max-w-xl text-3xl font-semibold">{result.error}</p>
+            <p className="text-lg font-semibold">{result.error}</p>
           )}
         </div>
       )}
